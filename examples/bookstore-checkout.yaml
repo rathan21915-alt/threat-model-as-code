@@ -1,0 +1,25 @@
+# Synthetic example: a fictional online bookstore checkout (not based on any real company system)
+name: Bookstore Checkout
+elements:
+  - {id: customer, name: Customer Browser, type: external_entity, boundary: internet}
+  - {id: psp, name: Payment Provider Webhook, type: external_entity, boundary: internet}
+  - id: web
+    name: Storefront Web App
+    type: process
+    boundary: dmz
+    properties: {audit_logging: true}
+  - id: api
+    name: Orders API
+    type: process
+    boundary: app_tier
+    properties: {admin_functions: true, rbac: false}
+  - id: db
+    name: Orders DB
+    type: datastore
+    boundary: data_tier
+    properties: {stores: [pii], encrypted_at_rest: false, backups: true}
+flows:
+  - {id: F1, source: customer, target: web, protocol: HTTPS, data: [session_token], authenticated: true, encrypted: true}
+  - {id: F2, source: psp, target: api, protocol: HTTP, data: [payment], authenticated: false, encrypted: false}
+  - {id: F3, source: web, target: api, protocol: HTTPS, data: [pii], authenticated: true, encrypted: true}
+  - {id: F4, source: api, target: db, protocol: TCP, data: [pii], authenticated: true, encrypted: false}
